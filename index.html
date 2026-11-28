@@ -49,10 +49,10 @@
           <div><span class="section-kicker">WHY CAMPUSCONNECT</span><h2>Everything students need</h2></div>
         </div>
         <div class="feature-grid">
-          <article class="feature"><span>🔎</span><h3>Find Events</h3><p>Search and filter workshops, competitions, sports, cultural events and more.</p></article>
-          <article class="feature"><span>⚡</span><h3>Instant Registration</h3><p>Register with one click and receive an instant confirmation.</p></article>
-          <article class="feature"><span>🎟️</span><h3>Track Your Seats</h3><p>See registration status and remaining seats in real time on this device.</p></article>
-          <article class="feature"><span>📊</span><h3>Organizer Dashboard</h3><p>Create, edit and remove events while monitoring registrations.</p></article>
+          <article class="feature"><span>🔎</span><h3>Find Events</h3><p>Search, bookmark, and filter workshops, competitions, sports, cultural events and more.</p></article>
+          <article class="feature"><span>⚡</span><h3>Instant Registration</h3><p>Register with one click and generate an instant digital entry pass.</p></article>
+          <article class="feature"><span>🎟️</span><h3>Track Your Seats</h3><p>Monitor live seat availability, manage bookings, or cancel anytime.</p></article>
+          <article class="feature"><span>🔒</span><h3>Protected Console</h3><p>PIN-protected organizer dashboard to manage events and export attendee lists.</p></article>
         </div>
       </section>
 
@@ -69,12 +69,13 @@
       <div class="page-heading">
         <span class="section-kicker">CAMPUS CALENDAR</span>
         <h1>Explore events</h1>
-        <p>Find something that matches your interests and reserve your seat.</p>
+        <p>Find something that matches your interests, save favorites, and reserve your seat.</p>
       </div>
       <div class="controls">
         <div class="search-wrap">⌕ <input id="searchInput" placeholder="Search events..." oninput="renderEvents()"></div>
         <select id="categoryFilter" onchange="renderEvents()">
           <option value="all">All categories</option>
+          <option value="saved">♥ Saved Events Only</option>
           <option>Technology</option><option>Cultural</option><option>Sports</option>
           <option>Workshop</option><option>Competition</option><option>Seminar</option>
         </select>
@@ -89,15 +90,19 @@
       <div class="page-heading">
         <span class="section-kicker">YOUR ACTIVITY</span>
         <h1>My registrations</h1>
-        <p>All registrations are stored securely in this browser for your project demonstration.</p>
+        <p>View your digital entry passes or cancel registrations stored in this browser.</p>
       </div>
       <div id="myRegistrations" class="registration-list"></div>
     </section>
 
     <section id="page-admin" class="page">
       <div class="page-heading admin-heading">
-        <div><span class="section-kicker">ORGANIZER CONSOLE</span><h1>Event management</h1><p>Create and manage campus events from one dashboard.</p></div>
-        <button class="primary-btn" onclick="openEventModal()">＋ Create Event</button>
+        <div><span class="section-kicker">ORGANIZER CONSOLE</span><h1>Event management</h1><p>Create and manage campus events from one protected dashboard.</p></div>
+        <div class="admin-head-actions">
+          <button class="ghost-btn" onclick="changeAdminPin()">🔑 Change PIN</button>
+          <button class="ghost-btn" onclick="logoutAdmin()">🔒 Lock Console</button>
+          <button class="primary-btn" onclick="openEventModal()">＋ Create Event</button>
+        </div>
       </div>
       <div class="stats-grid">
         <div class="stat-card"><span>Events</span><b id="statEvents">0</b><small>Total listed</small></div>
@@ -117,6 +122,41 @@
     <span>Built with HTML • CSS • JavaScript</span>
   </footer>
 
+  <!-- Organizer Login Modal -->
+  <div id="adminLoginModal" class="modal-backdrop">
+    <div class="modal">
+      <button class="close-btn" onclick="closeAdminLogin()">×</button>
+      <span class="section-kicker">RESTRICTED ACCESS</span>
+      <h2>Organizer verification</h2>
+      <p class="modal-muted">This section is restricted to authorized event organizers. Students can browse and register on the Events tab.</p>
+      <form onsubmit="verifyAdminLogin(event)">
+        <label>Organizer Access PIN
+          <input id="adminPinInput" type="password" required placeholder="Enter Organizer PIN">
+        </label>
+        <button class="primary-btn full" type="submit">Unlock Dashboard</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Change Organizer PIN Modal -->
+  <div id="changePinModal" class="modal-backdrop">
+    <div class="modal">
+      <button class="close-btn" onclick="closeChangePinModal()">×</button>
+      <span class="section-kicker">SECURITY SETTINGS</span>
+      <h2>Change organizer PIN</h2>
+      <form onsubmit="saveNewPin(event)">
+        <label>Current PIN
+          <input id="currentPinInput" type="password" required placeholder="Enter current PIN">
+        </label>
+        <label>New PIN
+          <input id="newPinInput" type="password" required placeholder="Enter new PIN">
+        </label>
+        <button class="primary-btn full" type="submit">Update PIN</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create / Edit Event Modal -->
   <div id="eventModal" class="modal-backdrop">
     <div class="modal">
       <button class="close-btn" onclick="closeModal()">×</button>
@@ -134,12 +174,14 @@
           <label>Capacity<input id="eventCapacity" type="number" min="1" required></label>
         </div>
         <label>Venue<input id="eventVenue" required placeholder="Main Auditorium"></label>
+        <label>Cover Image URL (Optional)<input id="eventImage" type="url" placeholder="Leave blank for automatic category image"></label>
         <label>Description<textarea id="eventDescription" rows="3" required placeholder="Tell students about the event..."></textarea></label>
         <button class="primary-btn full" type="submit">Save Event</button>
       </form>
     </div>
   </div>
 
+  <!-- Student Registration Modal -->
   <div id="registerModal" class="modal-backdrop">
     <div class="modal">
       <button class="close-btn" onclick="closeRegister()">×</button>
@@ -153,6 +195,28 @@
         <label>Student ID<input id="studentId" required placeholder="e.g. 123456"></label>
         <button class="primary-btn full" type="submit">Confirm Registration</button>
       </form>
+    </div>
+  </div>
+
+  <!-- Digital Entry Pass Modal -->
+  <div id="passModal" class="modal-backdrop">
+    <div class="modal">
+      <button class="close-btn" onclick="closePassModal()">×</button>
+      <span class="section-kicker">OFFICIAL ENTRY PASS</span>
+      <h2 id="passEventName">Event Pass</h2>
+      <div id="passContent" class="pass-box"></div>
+    </div>
+  </div>
+
+  <!-- Organizer Attendees List Modal -->
+  <div id="attendeesModal" class="modal-backdrop">
+    <div class="modal">
+      <button class="close-btn" onclick="closeAttendeesModal()">×</button>
+      <span class="section-kicker">ATTENDEE ROSTER</span>
+      <h2 id="attendeesTitle">Registered Students</h2>
+      <p id="attendeesSubtitle" class="modal-muted"></p>
+      <div id="attendeesList" class="attendees-list"></div>
+      <button id="exportCsvBtn" class="primary-btn full" type="button">Download Attendee CSV</button>
     </div>
   </div>
 
